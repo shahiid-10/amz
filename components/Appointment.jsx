@@ -1,204 +1,164 @@
+// src/components/AppointmentDialog.jsx
 "use client";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-export default function Appointments() {
+
+import React, { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Calendar } from "./ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const Appointment = ({ isOpen, onClose, initialData = null }) => {
   const [form, setForm] = useState({
     title: "",
     aptmt_Id: "",
     shipment_Ids: "",
-    aptmt_date: "",
+    aptmt_date: new Date(), // Use Date object for Calendar component
     skus: "",
     notes: "",
     FC: "",
   });
 
-  const router = useRouter();
-
-  // const handleSubmit = async (e) => {
-  //   e.preventDefault();
-  //   console.log(form);
-  //   await fetch("/api/new-appointment", {
-  //     method: "POST",
-  //     headers: { "Content-Type": "application/json" },
-  //     body: JSON.stringify({
-  //       ...form,
-  //       skus: form.skus.split(",").map(s => s.trim()),
-  //       shipment_Ids: form.shipment_Ids.split(",").map(s => s.trim())
-  //     }),
-  //   });
-  //   setForm({
-  //     title: "",
-  //     aptmt_Id: "",
-  //     shipment_Ids: "",
-  //     aptmt_date: "",
-  //     skus: "",
-  //     notes: "",
-  //     FC: ""
-  //   });
-  //   // location.reload();
-  // };
-
-  //  const handleSubmit = async (e) => {
-  //   e.preventDefault();
-  //   console.log(form);
-
-  //   // Check for required fields before submitting
-  //   if (!form.title || !form.aptmt_Id || !form.shipment_Ids || !form.aptmt_date || !form.skus || !form.FC) {
-  //     alert("Please fill in all required fields.");
-  //     return;
-  //   }
-
-  //   try {
-  //     await axios.post("/api/new-appointment", {
-  //       ...form,
-  //       skus: form.skus.split(",").map(s => s.trim()),
-  //       shipment_Ids: form.shipment_Ids.split(",").map(s => s.trim())
-  //     });
-
-  //     // Clear the form on success
-  //     setForm({
-  //       title: "",
-  //       aptmt_Id: "",
-  //       shipment_Ids: "",
-  //       aptmt_date: "",
-  //       skus: "",
-  //       notes: "",
-  //       FC: ""
-  //     });
-
-  //     // Call the success callback provided by the parent
-  //     if (onSuccess) {
-  //       onSuccess();
-  //     }
-  //     // Call the success callback provided by the parent
-  //   } catch (error) {
-  //     console.error("Failed to submit appointment:", error);
-  //     // Access the error message from the Axios response
-  //   }
-  // };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const newAppointment = {
-      ...form,
-      skus: form.skus.split(",").map((s) => s.trim()),
-      shipment_Ids: form.shipment_Ids.split(",").map((s) => s.trim()),
-    };
-
-    try {
-      await axios.post("/api/appointments", newAppointment);
-      // await fetch("/api/appointments", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({
-      //     ...form,
-      //     skus: form.skus.split(",").map(s => s.trim()),
-      //     shipment_Ids: form.shipment_Ids.split(",").map(s => s.trim())
-      //   }),
-      // });
-
-      // Clear form
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        ...initialData,
+        aptmt_date: new Date(initialData.aptmt_date),
+        shipment_Ids: initialData.shipment_Ids.join(", "),
+        skus: initialData.skus.join(", "),
+      });
+    } else {
       setForm({
         title: "",
         aptmt_Id: "",
         shipment_Ids: "",
-        aptmt_date: "",
+        aptmt_date: new Date(),
         skus: "",
         notes: "",
         FC: "",
       });
-
-      location.reload();
-    } catch (error) {
-      console.error("Failed to submit appointment:", error);
     }
+  }, [initialData]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    console.log("form submitted with data:", form);
+    // Remember to convert date to ISO string for your backend
+    const dataToSubmit = {
+        ...form,
+        aptmt_date: form.aptmt_date.toISOString(),
+        shipment_Ids: form.shipment_Ids.split(',').map(s => s.trim()),
+        skus: form.skus.split(',').map(s => s.trim()),
+    };
+    console.log(dataToSubmit);
+    onClose();
   };
 
-  return (
-    <div className="bg-white rounded-xl p-8">
-      <h1 className="text-3xl font-extrabold text-center text-gray-800 mb-6">
-        📦 Amazon FBA Appointments
-      </h1>
+  const dialogTitle = initialData ? "Edit Appointment" : "Add Appointment";
+  const submitButtonText = initialData ? "Save Changes" : "Add Appointment";
 
-      <div className="border text-black border-gray-200 p-6 rounded-lg">
-        <h2 className="text-2xl font-semibold text-gray-700 mb-4">
-          Add New Appointment
-        </h2>
-        <form
-          onSubmit={handleSubmit}
-          className="grid grid-cols-1 md:grid-cols-2 gap-4"
-        >
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="">
+        <DialogHeader>
+          <DialogTitle>{dialogTitle}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <input
-            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="Appointment Title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             required
           />
           <input
-            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="Appointment ID"
             type="number"
             value={form.aptmt_Id}
-            onChange={(e) =>
-              setForm({ ...form, aptmt_Id: Number(e.target.value) })
-            }
+            onChange={(e) => setForm({ ...form, aptmt_Id: Number(e.target.value) })}
             required
           />
           <input
-            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="Shipment IDs (comma separated)"
             value={form.shipment_Ids}
             onChange={(e) => setForm({ ...form, shipment_Ids: e.target.value })}
             required
           />
+          
+          {/* Calendar/Date Picker using Shadcn's Popover and Calendar components */}
+          <Popover >
+            <PopoverTrigger asChild>
+              <Button
+                variant={"outline"}
+                className={cn(
+                  "w-full  justify-start text-left font-normal p-4  ",
+                  !form.aptmt_date && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {form.aptmt_date ? format(form.aptmt_date, "PPP") : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={form.aptmt_date}
+                onSelect={(date) => {
+                    if (date) {
+                        setForm({ ...form, aptmt_date: date });
+                    }
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          
           <input
-            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            type="date"
-            value={form.aptmt_date}
-            onChange={(e) => setForm({ ...form, aptmt_date: e.target.value })}
-            required
-          />
-          <input
-            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="p-3 border col-span-2 border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="SKUs (comma separated)"
             value={form.skus}
             onChange={(e) => setForm({ ...form, skus: e.target.value })}
             required
           />
           <textarea
-            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="Notes"
             rows="4"
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />
-          <select
-            className="col-span-2 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          
+          {/* Select component for Fulfillment Center */}
+          <Select
             value={form.FC}
-            onChange={(e) => setForm({ ...form, FC: e.target.value })}
+            onValueChange={(value) => setForm({ ...form, FC: value })}
             required
           >
-            <option value="" disabled>
-              Select Fulfillment Center
-            </option>
-            <option value="BOM5">BOM5</option>
-            <option value="BOM7">BOM7</option>
-            <option value="BLR8">BLR8</option>
-            <option value="BLR7">BLR7</option>
-            <option value="CCX1">CCX1</option>
-            <option value="PNQ3">PNQ3</option>
-          </select>
-          <button
-            type="submit"
-            className="col-span-2 bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-          >
-            Add Appointment
-          </button>
+            <SelectTrigger className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black">
+              <SelectValue placeholder="Select Fulfillment Center" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="BOM5">BOM5</SelectItem>
+              <SelectItem value="BOM7">BOM7</SelectItem>
+              <SelectItem value="BLR8">BLR8</SelectItem>
+              <SelectItem value="BLR7">BLR7</SelectItem>
+              <SelectItem value="CCX1">CCX1</SelectItem>
+              <SelectItem value="PNQ3">PNQ3</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button type="submit" className="col-span-2 bg-red-600 hover:bg-black">
+            {submitButtonText}
+          </Button>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
-}
+};
+
+export default Appointment;

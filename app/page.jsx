@@ -1,16 +1,19 @@
 "use client"
 import Appointments from "@/components/Appointment";
-import UpcomingAppointments from "@/components/UpcomingAppointments";
-import Modal from "@/components/Modal";
-import axios from "axios";
 import Aptmt from "@/components/Aptmt";
+import Dashboard from "@/components/Dashboard";
+import Appointment from "@/components/Appointment";
 
 export default function Home() {
   
   return (
     <>
-      Hi
-      <Aptmt/>
+      <div className="absolute top-5 right-5">
+        <Appointment/>
+      </div>
+      <div>
+        <Dashboard/>
+      </div>
     </>
   );
 }
