@@ -66,7 +66,7 @@ const Appointment = ({ isOpen, onClose, initialData = null }) => {
         <DialogHeader>
           <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4 ">
           <input
             className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-black"
             placeholder="Appointment Title"
@@ -152,7 +152,7 @@ const Appointment = ({ isOpen, onClose, initialData = null }) => {
             </SelectContent>
           </Select>
 
-          <Button type="submit" className="col-span-2 bg-red-600 hover:bg-black">
+          <Button type="submit" className="col-span-2 bg-gray-400 font-bold tracking-wide cursor-pointer ">
             {submitButtonText}
           </Button>
         </form>
