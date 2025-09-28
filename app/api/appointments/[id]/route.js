@@ -2,21 +2,24 @@ import Appointment from "@/models/Appointment";
 import { connectDb } from "@/lib/db";
 import { NextResponse } from "next/server";
 
-export async function PATCH(request, { params }) {
+export async function DELETE(request, { params }) {
   try {
     await connectDb();
     const { id } = params;
-    const updateData = await request.json();
     
-    const updatedAppointment = await Appointment.findByIdAndUpdate(id, updateData, { new: true });
+    const deletedAppointment = await Appointment.findOneAndDelete(
+      {aptmt_Id: id}
+    )
 
-    if (!updatedAppointment) {
-      return NextResponse.json({ error: "Appointment not found." }, { status: 404 });
-    }
+    if (!deletedAppointment) {
+      return NextResponse.json({ error: "Appointment not found." }, { status: 404 });
+    }
 
-    return NextResponse.json(updatedAppointment, { status: 200 });
+    // Return a success message or confirmation
+    return NextResponse.json({ message: "Appointment deleted successfully" }, { status: 200 });
+
   } catch (error) {
-    console.error("Error updating appointment:", error);
+    console.error("Error deleting appointment:", error);
     return NextResponse.json({ error: "Error in Server" }, { status: 500 });
   }
 }

@@ -10,8 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import axios from "axios";
 
-const Appointment = ({ isOpen, onClose, initialData = null }) => {
+const Appointment = ({ isOpen, onClose, initialData = null, }) => {
   const [form, setForm] = useState({
     title: "",
     aptmt_Id: "",
@@ -43,19 +44,113 @@ const Appointment = ({ isOpen, onClose, initialData = null }) => {
     }
   }, [initialData]);
 
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+    
+  //   const isEditing = initialData && initialData._id; // Determine if we are editing
+    
+  //   const dataToSubmit = {
+  //     ...form,
+  //     aptmt_date: form.aptmt_date.toISOString(),
+  //     // shipment_Ids: form.shipment_Ids.split(',').map(s => s.trim()).filter(s => s.length > 0),
+  //     // skus: form.skus.split(',').map(s => s.trim()).filter(s => s.length > 0),
+      
+  //     // Crucially, include the Mongoose _id for PUT if editing
+  //     // ...(isEditing && { _id: initialData._id }) 
+  //   };
+
+  //   try {
+  //     let res;
+      
+  //     if (isEditing) {
+  //       // CALL PUT
+  //       res = await axios.put("/api/appointments", dataToSubmit); 
+        
+  //       // 1. State update for EDITING
+  //       // We call the prop function to update the dashboard state
+  //       onAppointmentUpdated(dataToSubmit); // Pass the local data to update the UI instantly
+        
+  //       console.log("Appointment Updated:", res.data);
+  //     } else {
+  //       // CALL POST
+  //       res = await axios.post("/api/appointments", dataToSubmit);
+        
+  //       // 2. State update for CREATION
+  //       // The POST response should return the newly created object, including its _id.
+  //       // If your POST returns the new object, use res.data to update the state.
+  //       // For simplicity here, we'll assume the POST response is the full new object:
+  //       onAppointmentAdded(res.data);
+        
+  //       console.log("Appointment Created:", res.data);
+  //     }
+      
+  //   } catch (error) {
+  //     console.error("API Error:", error.response ? error.response.data : error.message);
+  //     alert("An error occurred: " + (error.response?.data?.error || error.message));
+  //   }
+    
+  //   // Close the dialog ONLY after successful update/creation
+  //   onClose();
+    
+  //   // 🛑 REMOVE location.reload();
+  // };
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("form submitted with data:", form);
-    // Remember to convert date to ISO string for your backend
+    
+    // 1. Prepare data for submission (same as before)
     const dataToSubmit = {
-        ...form,
-        aptmt_date: form.aptmt_date.toISOString(),
-        shipment_Ids: form.shipment_Ids.split(',').map(s => s.trim()),
-        skus: form.skus.split(',').map(s => s.trim()),
+      ...form,
+      // Convert Date object to ISO string
+      aptmt_date: form.aptmt_date.toISOString(), 
+      // Convert comma-separated strings to arrays
+      shipment_Ids: form.shipment_Ids.split(',').map(s => s.trim()).filter(s => s.length > 0),
+      skus: form.skus.split(',').map(s => s.trim()).filter(s => s.length > 0),
     };
-    console.log(dataToSubmit);
+
+    try {
+      let res;
+      
+      // 2. Check if we are editing (has initialData and an _id)
+      if (initialData && initialData._id) {
+        // --- AXIOS.PUT IMPLEMENTATION ---
+        // Pass the dataToSubmit object to the PUT endpoint
+        res = await axios.put("/api/appointments", dataToSubmit);
+        console.log("Appointment Updated:", res.data);
+      } else {
+        // --- AXIOS.POST (Creation) Implementation ---
+        res = await axios.post("/api/appointments", dataToSubmit);
+        console.log("Appointment Created:", res.data);
+      }
+      
+      // 3. Handle success and close the dialog
+      // You should show a success message here (e.g., toast) instead of just logging
+      
+    } catch (error) {
+      console.error("API Error:", error.response ? error.response.data : error.message);
+      // You should show an error message to the user here
+      alert("An error occurred: " + (error.response?.data?.error || error.message));
+    }
+    
+    // 4. Reload and close (this should ideally be a state update in Dashboard.jsx)
+    location.reload(); 
     onClose();
   };
+
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   console.log("form submitted with data:", form);
+  //   // Remember to convert date to ISO string for your backend
+  //   const res = await axios.post("/api/appointments", form)
+  //   const dataToSubmit = {
+  //       ...form,
+  //       aptmt_date: form.aptmt_date.toISOString(),
+  //       shipment_Ids: form.shipment_Ids.split(',').map(s => s.trim()),
+  //       skus: form.skus.split(',').map(s => s.trim()),
+  //   };
+  //   location.reload();
+  //   onClose();
+  // };
 
   const dialogTitle = initialData ? "Edit Appointment" : "Add Appointment";
   const submitButtonText = initialData ? "Save Changes" : "Add Appointment";

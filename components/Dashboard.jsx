@@ -6,13 +6,8 @@ import { Playfair_Display } from "next/font/google";
 import { Button } from "./ui/button";
 import Appointment from "./Appointment"; // Assuming this is your modal/form component
 import { Trash2 } from "lucide-react"; // Example icon for the delete button
+import axios from "axios";
 
-// Mock data
-
-// const playfair = Playfair_Display({
-//   subsets: ["latin"],
-
-// })
 const mockAppointments = [
   {
     _id: "65076e789f81c96b86d9a910",
@@ -39,9 +34,41 @@ const mockAppointments = [
 ];
 
 const Dashboard = () => {
-  const [appointments, setAppointments] = useState(mockAppointments);
+  const [appointments, setAppointments] = useState([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState(null);
+
+  const getAppointmetns = async () => {
+    try {
+      const res = await axios.get("/api/appointments")
+      console.log(res.data);
+      setAppointments(res.data);
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+  // const handleUpdateAppointment = (updatedAppointment) => {
+  //   setAppointments(prevAppointments => 
+  //     prevAppointments.map(apt => 
+  //       // Check if the current appointment's aptmt_Id matches the updated one
+  //       apt.aptmt_Id === updatedAppointment.aptmt_Id 
+  //         ? { 
+  //             ...updatedAppointment, 
+  //             // Keep the Mongoose _id for consistency if the update response doesn't return it
+
+  //           } 
+  //         : apt
+  //     )
+  //   );
+  // };
+  const handleAddAppointment = (newAppointment) => {
+    setAppointments(prevAppointments => [newAppointment, ...prevAppointments]);
+  };
+
+  useEffect(() => {
+    getAppointmetns();
+  }, [])
 
   const handleEditClick = (appointment) => {
     setEditingAppointment(appointment);
@@ -59,11 +86,17 @@ const Dashboard = () => {
   };
 
   // New function for handling deletion
-  const handleDeleteClick = (id) => {
+  const handleDeleteClick = async (id) => {
     if (window.confirm("Are you sure you want to delete this appointment?")) {
-      const updatedAppointments = appointments.filter((apt) => apt._id !== id);
-      setAppointments(updatedAppointments);
+      // const updatedAppointments = appointments.filter((apt) => apt._id !== id);
+      // setAppointments(updatedAppointments);
       // In a real application, you would also make an API call here to delete from the database.
+      try {
+        await axios.delete(`/api/appointments/${id}`)
+        getAppointmetns();
+      } catch (error) {
+        
+      }
       console.log(`Deleting appointment with ID: ${id}`);
     }
   };
@@ -128,7 +161,7 @@ const Dashboard = () => {
                   {apt.status}
                 </span>
               </div>
-              <ul className="text-gray-700 dark:text-white/70 space-y-2 text-sm font-bold leading-7 [&:not(:first-child)]:mt-6">
+              <ul className="text-gray-700 dark:text-white/70 space-y-2 text-sm font-bold ">
                 <li>
                   <span className="font-semibold text-gray-800 dark:text-gray-200 ">
                     Appointment ID:
@@ -151,15 +184,21 @@ const Dashboard = () => {
                 </li>
                 <li>
                   <span className="font-semibold text-gray-800 dark:text-gray-200">
-                    Shipments:
-                  </span>{" "}
-                  {apt.shipment_Ids.join(", ")}
-                </li>
-                <li>
-                  <span className="font-semibold text-gray-800 dark:text-gray-200">
                     SKUs:
                   </span>{" "}
                   {apt.skus.join(", ")}
+                </li>
+                <li>
+                  <span className="font-semibold text-gray-800 dark:text-gray-200">
+                    Notes:
+                  </span>{" "}
+                  {apt.notes}
+                </li>
+                <li>
+                  <span className="font-semibold text-gray-800 dark:text-gray-200">
+                    Shipments:
+                  </span>{" "}
+                  {apt.shipment_Ids.join(", ")}
                 </li>
               </ul>
               <div className="mt-6 flex gap-2">
@@ -170,7 +209,7 @@ const Dashboard = () => {
                   Edit
                 </Button>
                 <Button
-                  onClick={() => handleDeleteClick(apt._id)}
+                  onClick={() => handleDeleteClick(apt.aptmt_Id)}
                   className="bg-red-600 hover:bg-red-700 cursor-pointer"
                 >
                   <Trash2 size={16} color="white" />
